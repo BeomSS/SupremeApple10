@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>천하제일 사과게임 — 고객 지원 | Supreme Apple 10 Support</title>
+  <style>
+    :root {
+      --bg: #f3fbe5;
+      --card: #fffdf7;
+      --border: #9cd45b;
+      --accent: #ff595e;
+      --green: #3e9a2d;
+      --text: #2d3a24;
+      --muted: #647558;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: linear-gradient(135deg, #f3fbe5 0%, #e4f4cb 100%);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 28px 16px 64px;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border: 3px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 26px;
+      box-shadow: 0 10px 28px rgba(62, 154, 45, 0.12);
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      color: var(--accent);
+      letter-spacing: -0.3px;
+    }
+    .lang-switch {
+      display: inline-flex;
+      gap: 6px;
+      background: #eef7de;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1.5px solid #d5e6b8;
+    }
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: var(--green);
+      color: #fff;
+    }
+    h2 {
+      margin-top: 26px;
+      margin-bottom: 10px;
+      font-size: 18px;
+      color: var(--green);
+      border-bottom: 2px solid #e7f0d6;
+      padding-bottom: 6px;
+    }
+    .faq-item {
+      background: #fff;
+      border: 1.5px solid #e2ebc9;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    .faq-q {
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+    .faq-a {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14.5px;
+    }
+    .contact-box {
+      background: #fff9e6;
+      border: 2px solid #ffca3a;
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-top: 14px;
+    }
+    a {
+      color: var(--green);
+      font-weight: 700;
+    }
+    .footer {
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 1.5px solid #e2ebc9;
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    [data-lang="en"] { display: none; }
+    body.en [data-lang="ko"] { display: none; }
+    body.en [data-lang="en"] { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="top-bar">
+        <div class="brand">
+          <span class="badge">10</span>
+          <h1 data-lang="ko">천하제일 사과게임 고객 지원</h1>
+          <h1 data-lang="en">Supreme Apple 10 Support</h1>
+        </div>
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button id="btn-ko" class="lang-btn active" onclick="setLang('ko')">한국어</button>
+          <button id="btn-en" class="lang-btn" onclick="setLang('en')">English</button>
+        </div>
+      </div>
+
+      <div data-lang="ko">
+        <p><strong>천하제일 사과게임</strong>을 이용해 주셔서 감사합니다. 게임 플레이, Apple Game Center 랭킹, 광고 설정 또는 오류 제보와 관련된 안내를 확인하실 수 있습니다.</p>
+
+        <h2>자주 묻는 질문 (FAQ)</h2>
+        <div class="faq-item">
+          <div class="faq-q">Q. 게임 방법이 궁금해요.</div>
+          <p class="faq-a">가로 17x10 보드 위에서 숫자가 적힌 사과들을 드래그해 사각형으로 선택하세요. 선택한 사과들의 합이 정확히 10이 되면 손을 떼는 순간 사과가 제거됩니다. 2개, 3개, 4개 이상 조합과 빈칸을 가로지르는 선택도 모두 가능합니다.</p>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">Q. 클래식 모드, 랭크 모드, 연습 모드의 차이는 무엇인가요?</div>
+          <p class="faq-a">클래식 모드는 120초 동안 최대한 많은 사과를 지워 점수를 겨룹니다. 랭크 모드는 Apple Game Center 로그인 전용으로, 60초에서 시작해 연속 콤보로 보너스 시간(+0.2초~+1.0초)을 얻으며 170개 사과를 모두 클리어했을 때 남은 시간으로 순위를 겨룹니다. 연습 모드는 시간 제한 없이 힌트, 되돌리기, 스마트 셔플을 자유롭게 이용할 수 있습니다.</p>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">Q. 랭크 모드나 Game Center 리더보드가 열리지 않아요.</div>
+          <p class="faq-a">iPhone 또는 iPad의 [설정] - [Game Center]가 활성화되어 있고 Apple 계정에 로그인되어 있는지 확인해 주세요. 네트워크 연결 후 앱을 다시 실행하면 자동으로 연결됩니다.</p>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">Q. 효과음이나 진동, 드래그 합계 표시를 끌 수 있나요?</div>
+          <p class="faq-a">홈 화면 또는 게임 화면의 설정(톱니바퀴) 버튼에서 효과음, 햅틱 진동, 드래그 합계 표시, 언어를 언제든지 변경할 수 있습니다.</p>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">Q. 게임 도중 알림이나 전화가 오면 시간이 계속 흐르나요?</div>
+          <p class="faq-a">아니요. 알림센터, 제어센터, 전화 수신 또는 앱 전환이 발생하면 게임이 즉시 일시정지되며 보드가 안전하게 가려집니다. 준비가 되었을 때 '계속하기' 버튼을 눌러 이어서 플레이할 수 있습니다.</p>
+        </div>
+
+        <h2>문의하기</h2>
+        <div class="contact-box">
+          버그 제보, 개선 제안, 기타 문의는 아래 이메일로 보내주세요.<br />
+          <strong>이메일:</strong> <a href="mailto:rlarudqja105@gmail.com">rlarudqja105@gmail.com</a><br />
+          <small>문의 시 사용 기기(예: iPhone 16 Pro, iPad Air)와 iOS 버전을 함께 적어주시면 더 빠르게 도움드릴 수 있습니다.</small>
+        </div>
+
+        <div class="footer">
+          <span>&copy; 2026 Beom. All rights reserved.</span>
+          <a href="./privacy_policy.html">개인정보 처리방침</a>
+        </div>
+      </div>
+
+      <div data-lang="en">
+        <p>Thank you for playing <strong>Supreme Apple 10</strong>. Below you will find gameplay tips, Game Center troubleshooting, and contact details for support.</p>
+
+        <h2>Frequently Asked Questions (FAQ)</h2>
+        <div class="faq-item">
+          <div class="faq-q">Q. How do I play?</div>
+          <p class="faq-a">Drag a rectangle over apples on the 17x10 landscape grid. Whenever the selected apples add up to exactly 10, release your finger to clear them. Two, three, or four+ apples and selections spanning across empty spaces all count.</p>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">Q. What is the difference between Classic, Ranked, and Practice modes?</div>
+          <p class="faq-a">Classic Mode is a 120-second time attack ranked by total apples cleared. Ranked Mode (requires Apple Game Center sign-in) starts at 60.0 seconds, awards escalating bonus time (+0.2s to +1.0s) for combo chains, and ranks players by remaining time upon clearing all 170 apples. Practice Mode has no time limit and includes Hint, Undo, and Smart Shuffle.</p>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">Q. Ranked Mode or Game Center leaderboards will not open.</div>
+          <p class="faq-a">Please check iOS Settings &gt; Game Center and verify that Game Center is turned on and signed in with your Apple Account. Ensure you have an internet connection and relaunch the app.</p>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">Q. Can I turn off sound effects, haptics, or the live drag sum?</div>
+          <p class="faq-a">Yes. Open the Settings button on the Home or Game screen to toggle Sound Effects, Haptics, Show Drag Sum, and Language (System / Korean / English) at any time.</p>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">Q. What happens if I get a call or open Notification Center mid-game?</div>
+          <p class="faq-a">The game pauses immediately, freezes the timer and combo window, and hides the board until you manually tap Resume.</p>
+        </div>
+
+        <h2>Contact Support</h2>
+        <div class="contact-box">
+          For bug reports, feedback, or support inquiries, please contact us at:<br />
+          <strong>Email:</strong> <a href="mailto:rlarudqja105@gmail.com">rlarudqja105@gmail.com</a><br />
+          <small>Including your device model (e.g., iPhone 16 Pro, iPad Air) and iOS version helps us respond faster.</small>
+        </div>
+
+        <div class="footer">
+          <span>&copy; 2026 Beom. All rights reserved.</span>
+          <a href="./privacy_policy.html">Privacy Policy</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setLang(lang) {
+      document.body.classList.toggle('en', lang === 'en');
+      document.documentElement.lang = lang;
+      document.getElementById('btn-ko').classList.toggle('active', lang === 'ko');
+      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+    }
+    if (navigator.language && !navigator.language.toLowerCase().startsWith('ko')) {
+      setLang('en');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+{
+  "@@locale": "en",
+  "appTitle": "Supreme Apple 10",
+  "appSubtitle": "Drag apples to make a sum of 10!",
+  "classicMode": "Classic Mode",
+  "classicModeDesc": "120s Time Attack · Ranked",
+  "rankedMode": "Ranked Mode",
+  "rankedModeDesc": "60s Start · Bonus Time · Clear Time Rank",
+  "rankedTimeBadge": "60s + Bonus",
+  "practiceMode": "Practice Mode",
+  "practiceModeDesc": "No Time Limit · Hints & Undo",
+  "ranking": "Ranking",
+  "settings": "Settings",
+  "howToPlay": "How to Play",
+  "score": "Score",
+  "bestScore": "Best",
+  "time": "Time",
+  "combo": "Combo",
+  "maxCombo": "Max Combo",
+  "remainingMoves": "Moves",
+  "sumLabel": "Sum",
+  "reset": "New",
+  "home": "Home",
+  "hint": "Hint",
+  "undo": "Undo",
+  "shuffle": "Shuffle",
+  "finishPractice": "Finish",
+  "gameOverTitle": "Time's Up!",
+  "perfectClearTitle": "Perfect Clear!!",
+  "noMoreMovesTitle": "No More Moves!",
+  "practiceCompleteTitle": "Practice Summary",
+  "newRecordBadge": "NEW BEST!",
+  "applesCleared": "Apples Cleared",
+  "multiClears": "3+ Multi Clears",
+  "playAgain": "Play Again",
+  "backToHome": "Main Menu",
+  "localRankingTab": "My Scores",
+  "gameCenterTab": "Game Center",
+  "noScoresYet": "No Classic scores yet!\nPlay your first round to set a record.",
+  "openGameCenter": "Open Game Center Leaderboard",
+  "gameCenterSignedIn": "Connected to Game Center: {name}",
+  "@gameCenterSignedIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameCenterNotSignedIn": "Sign in to Game Center to compete on global leaderboards!",
+  "gameCenterSignIn": "Sign in to Game Center",
+  "gameCenterIosOnly": "Android global leaderboards are planned for a future update.\nCheck your top runs under My Scores!",
+  "gameCenterUnavailable": "Game Center is unavailable right now.\nPlease check iOS Game Center settings or App Store Connect setup.",
+  "soundEffects": "Sound Effects",
+  "hapticFeedback": "Haptics",
+  "showDragSum": "Show Drag Sum",
+  "showDragSumDesc": "Display the current total while dragging",
+  "language": "Language",
+  "languageSystem": "System",
+  "languageKo": "한국어",
+  "languageEn": "English",
+  "close": "Close",
+  "ok": "OK",
+  "cancel": "Cancel",
+  "confirmResetTitle": "Start a fresh board?",
+  "confirmResetMessage": "Your current game progress will be reset.",
+  "confirmHomeTitle": "Return to main menu?",
+  "confirmHomeMessage": "Your current game will end.",
+  "howToRule1Title": "1. Drag a Rectangle",
+  "howToRule1Body": "Drag across the board to box in the apples you want to select.",
+  "howToRule2Title": "2. Make Exactly 10!",
+  "howToRule2Body": "When the selected apples add up to 10, release to pop them!",
+  "howToRule3Title": "3. Any Count Works!",
+  "howToRule3Body": "3+7, 2+3+5, or 1+1+2+6—even across empty gaps—any sum of 10 scores!",
+  "howToRule4Title": "4. Chain Combos!",
+  "howToRule4Body": "Clear quickly in a row to build combos with bouncy animations and chimes.",
+  "practiceNoLimitBadge": "UNLIMITED",
+  "classicTimeBadge": "120s",
+  "scoreUnit": "{count} pts",
+  "@scoreUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "comboBanner": "{count} COMBO!",
+  "@comboBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "multiAppleBanner": "{count}x APPLE!",
+  "@multiAppleBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noHintAvailable": "No valid moves left! Try shuffling or starting a new board.",
+  "deadlockNotice": "No valid 10-sum moves left!",
+  "finishNow": "Finish",
+  "remainingApples": "Left",
+  "rankedClearTitle": "Ranked Clear!!",
+  "rankedFailedTitle": "Clear Failed",
+  "rankedRemainingTime": "Time Remaining",
+  "rankedNotClearedHint": "Clear all 170 apples to submit a Ranked Clear Time!",
+  "rankedRequiresGameCenterTitle": "Game Center Sign-In Required",
+  "rankedRequiresGameCenterBody": "Ranked Mode requires Apple Game Center sign-in so your clear times compete fairly on the global leaderboard.",
+  "rankedAndroidNotice": "Ranked Mode currently requires Apple Game Center on iOS.\nAndroid global ranked mode is planned for a future update!",
+  "bonusSecondsText": "+{seconds}s",
+  "@bonusSecondsText": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "secondsUnit": "{seconds}s",
+  "@secondsUnit": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "classicTab": "Classic",
+  "rankedTab": "Ranked",
+  "noRankedScoresYet": "No Ranked clears yet!\nClear all 170 apples to record your remaining time.",
+  "openClassicLeaderboard": "Classic Score Leaderboard",
+  "openRankedLeaderboard": "Ranked Clear Time Leaderboard",
+  "pausedTitle": "Paused",
+  "pausedMessage": "Tap Resume whenever you're ready to continue.",
+  "resume": "Resume"
+}
