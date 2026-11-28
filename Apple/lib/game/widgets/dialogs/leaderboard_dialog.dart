@@ -90,8 +90,12 @@ class _LeaderboardDialogState extends State<LeaderboardDialog> {
             : widget.leaderboard.classicRecords;
         final gcStatus = widget.leaderboard.gameCenterStatus;
 
+        final screenW = MediaQuery.sizeOf(context).width;
         return Dialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: screenW < 420 ? 14 : 24,
+            vertical: 14,
+          ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: 540,

@@ -133,5 +133,12 @@
   "openRankedLeaderboard": "Ranked Clear Time Leaderboard",
   "pausedTitle": "Paused",
   "pausedMessage": "Tap Resume whenever you're ready to continue.",
-  "resume": "Resume"
+  "resume": "Resume",
+  "playLandscape": "Play Landscape",
+  "playLandscapeDesc": "Classic 17×10 · Classic / Ranked / Practice",
+  "playPortrait": "Play Portrait",
+  "playPortraitDesc": "Vertical 10×17 · Classic / Ranked / Practice",
+  "landscapeModeLabel": "Landscape (17×10)",
+  "portraitModeLabel": "Portrait (10×17)",
+  "back": "Back"
 }

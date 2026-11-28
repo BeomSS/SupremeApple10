@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_game/l10n/app_localizations.dart';
@@ -46,6 +47,11 @@ class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _bobController;
 
+  /// Depth 1 (`null`) shows Landscape / Portrait play buttons.
+  /// Depth 2 (non-null) shows Classic / Ranked / Practice for that orientation.
+  BoardOrientation? _selectedOrientation;
+  Timer? _adPreloadTimer;
+
   @override
   void initState() {
     super.initState();
@@ -53,21 +59,52 @@ class _HomeScreenState extends State<HomeScreen>
       vsync: this,
       duration: const Duration(milliseconds: 2200),
     )..repeat();
+    unawaited(BoardOrientationX.allowAllOrientations());
   }
 
   @override
   void dispose() {
+    _adPreloadTimer?.cancel();
     _bobController.dispose();
     super.dispose();
   }
 
+  void _selectOrientation(BoardOrientation orientation) {
+    widget.audio.playButton();
+    widget.haptics.onButtonTap();
+    setState(() {
+      _selectedOrientation = orientation;
+    });
+    _adPreloadTimer?.cancel();
+    unawaited(orientation.applyDeviceOrientation());
+    // Delay briefly so iOS rotation finishes before preloading an
+    // orientation-matched interstitial ad.
+    _adPreloadTimer = Timer(const Duration(milliseconds: 400), () {
+      if (mounted && _selectedOrientation == orientation) {
+        widget.adService.ensureInterstitialForOrientation(orientation);
+      }
+    });
+  }
+
+  void _backToOrientationSelect() {
+    widget.audio.playButton();
+    widget.haptics.onButtonTap();
+    _adPreloadTimer?.cancel();
+    setState(() {
+      _selectedOrientation = null;
+    });
+    unawaited(BoardOrientationX.allowAllOrientations());
+  }
+
   void _launchMode(GameMode mode) {
+    final orientation = _selectedOrientation ?? BoardOrientation.landscape;
     widget.audio.playButton();
     widget.haptics.onButtonTap();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => GameScreen(
           mode: mode,
+          orientation: orientation,
           settings: widget.settings,
           audio: widget.audio,
           haptics: widget.haptics,
@@ -211,42 +248,501 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  Widget _buildHeroSection({
+    required AppLocalizations l10n,
+    required bool isCompactHeight,
+    required bool isTablet,
+    required bool isPortraitLayout,
+  }) {
+    final appleSize = isTablet
+        ? 68.0
+        : (isCompactHeight ? 46.0 : (isPortraitLayout ? 54.0 : 58.0));
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedBuilder(
+          animation: _bobController,
+          builder: (context, _) {
+            final phase = _bobController.value * math.pi * 2;
+            final dy1 = math.sin(phase) * 5.0;
+            final dy2 = math.sin(phase + 1.2) * 5.0;
+            return FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Transform.translate(
+                    offset: Offset(0, dy1),
+                    child: CuteAppleIcon(size: appleSize, value: 3),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      '+',
+                      style: TextStyle(
+                        fontSize: isTablet ? 28 : 23,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.primaryGreenShadow,
+                      ),
+                    ),
+                  ),
+                  Transform.translate(
+                    offset: Offset(0, dy2),
+                    child: CuteAppleIcon(size: appleSize, value: 7),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      '=',
+                      style: TextStyle(
+                        fontSize: isTablet ? 28 : 23,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.primaryGreenShadow,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isTablet ? 14 : 10,
+                      vertical: isTablet ? 8 : 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.sunnyYellow,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: AppColors.sunnyYellowShadow,
+                        width: 2.5,
+                      ),
+                    ),
+                    child: Text(
+                      '10!',
+                      style: TextStyle(
+                        fontSize: isTablet ? 26 : 21,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        SizedBox(height: isCompactHeight ? 6 : 12),
+        Text(
+          l10n.appTitle,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: isTablet ? 44 : (isCompactHeight ? 28 : 34),
+            fontWeight: FontWeight.w900,
+            color: AppColors.coralRed,
+            letterSpacing: -0.5,
+            height: 1.05,
+            shadows: const [
+              Shadow(
+                color: Color(0x33CE343B),
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: isCompactHeight ? 4 : 7),
+        Text(
+          l10n.appSubtitle,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: isTablet ? 16 : 13,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textMuted,
+          ),
+        ),
+        SizedBox(height: isCompactHeight ? 8 : 14),
+        AnimatedBuilder(
+          animation: widget.leaderboard,
+          builder: (context, _) {
+            final best = widget.leaderboard.classicBestScore;
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.sunnyYellow, width: 2),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.emoji_events_rounded,
+                    color: AppColors.sunnyYellowShadow,
+                    size: 19,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${l10n.bestScore}: ${l10n.scoreUnit(best)}',
+                    style: TextStyle(
+                      fontSize: isTablet ? 15 : 13,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUtilityRow({
+    required AppLocalizations l10n,
+    required bool isCompactHeight,
+  }) {
+    return Row(
+      children: [
+        Expanded(
+          child: ArcadeButton(
+            onPressed: _openLeaderboard,
+            color: AppColors.sunnyYellow,
+            shadowColor: AppColors.sunnyYellowShadow,
+            borderRadius: 15,
+            depth: 4,
+            padding: EdgeInsets.symmetric(
+              vertical: isCompactHeight ? 7 : 11,
+              horizontal: 6,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.emoji_events_rounded,
+                  color: AppColors.textDark,
+                  size: 17,
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    l10n.ranking,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textDark,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: ArcadeButton(
+            onPressed: _openHowToPlay,
+            color: AppColors.berryPurple,
+            shadowColor: AppColors.berryPurpleShadow,
+            borderRadius: 15,
+            depth: 4,
+            padding: EdgeInsets.symmetric(
+              vertical: isCompactHeight ? 7 : 11,
+              horizontal: 6,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.help_outline_rounded,
+                  color: Colors.white,
+                  size: 17,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    l10n.howToPlay,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        ArcadeButton(
+          onPressed: _openSettings,
+          color: const Color(0xFF7B8FA1),
+          shadowColor: const Color(0xFF566877),
+          borderRadius: 15,
+          depth: 4,
+          padding: EdgeInsets.symmetric(
+            vertical: isCompactHeight ? 7 : 11,
+            horizontal: 13,
+          ),
+          child: const Icon(
+            Icons.settings_rounded,
+            color: Colors.white,
+            size: 19,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Depth 1: Landscape Play & Portrait Play
+  Widget _buildOrientationMenu({
+    required AppLocalizations l10n,
+    required bool isCompactHeight,
+    required bool isTablet,
+  }) {
+    return Column(
+      key: const ValueKey('depth_1_orientation'),
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ModeButton(
+          onPressed: () => _selectOrientation(BoardOrientation.landscape),
+          color: AppColors.primaryGreen,
+          shadowColor: AppColors.primaryGreenShadow,
+          icon: Icons.stay_current_landscape_rounded,
+          title: l10n.playLandscape,
+          subtitle: l10n.playLandscapeDesc,
+          badge: '17×10',
+          compact: isCompactHeight,
+          tablet: isTablet,
+        ),
+        SizedBox(height: isCompactHeight ? 9 : 13),
+        _ModeButton(
+          onPressed: () => _selectOrientation(BoardOrientation.portrait),
+          color: AppColors.coralRed,
+          shadowColor: AppColors.coralRedShadow,
+          icon: Icons.stay_current_portrait_rounded,
+          title: l10n.playPortrait,
+          subtitle: l10n.playPortraitDesc,
+          badge: '10×17',
+          compact: isCompactHeight,
+          tablet: isTablet,
+        ),
+        SizedBox(height: isCompactHeight ? 10 : 16),
+        _buildUtilityRow(l10n: l10n, isCompactHeight: isCompactHeight),
+      ],
+    );
+  }
+
+  /// Depth 2: Classic / Ranked / Practice for the selected orientation
+  Widget _buildModeMenu({
+    required AppLocalizations l10n,
+    required BoardOrientation orientation,
+    required bool isCompactHeight,
+    required bool isTablet,
+  }) {
+    final isLandscape = orientation == BoardOrientation.landscape;
+    final badgeColor =
+        isLandscape ? AppColors.primaryGreenShadow : AppColors.coralRedShadow;
+
+    return AnimatedBuilder(
+      key: ValueKey('depth_2_${orientation.name}'),
+      animation: widget.leaderboard,
+      builder: (context, _) {
+        final isGcReady = widget.leaderboard.gameCenterStatus.authenticated;
+
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Back bar + Active Orientation indicator
+            Row(
+              children: [
+                ArcadeButton(
+                  onPressed: _backToOrientationSelect,
+                  color: Colors.white,
+                  shadowColor: AppColors.cardBorder,
+                  borderRadius: 12,
+                  depth: 3,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: isCompactHeight ? 5 : 7,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.arrow_back_rounded,
+                        color: AppColors.textDark,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        l10n.back,
+                        style: const TextStyle(
+                          color: AppColors.textDark,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: isCompactHeight ? 5 : 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: badgeColor.withValues(alpha: 0.35),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          isLandscape
+                              ? Icons.stay_current_landscape_rounded
+                              : Icons.stay_current_portrait_rounded,
+                          color: badgeColor,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            isLandscape
+                                ? l10n.landscapeModeLabel
+                                : l10n.portraitModeLabel,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: badgeColor,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: isCompactHeight ? 6 : 10),
+
+            // 1. Classic Mode CTA
+            _ModeButton(
+              onPressed: () => _launchMode(GameMode.classic),
+              color: AppColors.primaryGreen,
+              shadowColor: AppColors.primaryGreenShadow,
+              icon: Icons.play_arrow_rounded,
+              title: l10n.classicMode,
+              subtitle: l10n.classicModeDesc,
+              badge: l10n.classicTimeBadge,
+              compact: isCompactHeight,
+              tablet: isTablet,
+            ),
+            SizedBox(height: isCompactHeight ? 6 : 10),
+
+            // 2. Ranked Mode CTA (Game Center exclusive)
+            _ModeButton(
+              onPressed: _handleRankedTap,
+              color: AppColors.coralRed,
+              shadowColor: AppColors.coralRedShadow,
+              icon: isGcReady
+                  ? Icons.emoji_events_rounded
+                  : Icons.lock_outline_rounded,
+              title: l10n.rankedMode,
+              subtitle: l10n.rankedModeDesc,
+              badge: l10n.rankedTimeBadge,
+              compact: isCompactHeight,
+              tablet: isTablet,
+            ),
+            SizedBox(height: isCompactHeight ? 6 : 10),
+
+            // 3. Practice Mode CTA
+            _ModeButton(
+              onPressed: () => _launchMode(GameMode.practice),
+              color: AppColors.skyBlue,
+              shadowColor: AppColors.skyBlueShadow,
+              icon: Icons.school_rounded,
+              title: l10n.practiceMode,
+              subtitle: l10n.practiceModeDesc,
+              compact: isCompactHeight,
+              tablet: isTablet,
+            ),
+            SizedBox(height: isCompactHeight ? 6 : 11),
+
+            _buildUtilityRow(l10n: l10n, isCompactHeight: isCompactHeight),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return Scaffold(
-      body: OrchardBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              TopBannerAdBar(
-                adService: widget.adService,
-                placement: BannerPlacement.homeTop,
-                debugReserveHeightForTest: widget.debugReserveBannerForTest,
-              ),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final isCompactHeight = constraints.maxHeight < 400;
-                    final isTablet = constraints.maxWidth >= 900 &&
-                        constraints.maxHeight >= 560;
-                    final maxContentW = isTablet ? 880.0 : 740.0;
+    return PopScope(
+      canPop: _selectedOrientation == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selectedOrientation != null) {
+          _backToOrientationSelect();
+        }
+      },
+      child: Scaffold(
+        body: OrchardBackground(
+          child: SafeArea(
+            child: Column(
+              children: [
+                TopBannerAdBar(
+                  adService: widget.adService,
+                  placement: BannerPlacement.homeTop,
+                  debugReserveHeightForTest: widget.debugReserveBannerForTest,
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isPortraitLayout =
+                          constraints.maxHeight > constraints.maxWidth;
+                      final isCompactHeight =
+                          !isPortraitLayout && constraints.maxHeight < 400;
+                      final isTablet = math.min(
+                            constraints.maxWidth,
+                            constraints.maxHeight,
+                          ) >=
+                          560;
+                      final maxContentW = isPortraitLayout
+                          ? (isTablet ? 560.0 : 440.0)
+                          : (isTablet ? 880.0 : 740.0);
 
-                    return Center(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: maxContentW),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: isTablet ? 36 : 18,
-                            vertical: isCompactHeight ? 4 : 14,
-                          ),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: isTablet ? 36 : 20,
-                              vertical: isCompactHeight ? 8 : 22,
-                            ),
-                      decoration: BoxDecoration(
+                      final menuWidget = AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        child: _selectedOrientation == null
+                            ? _buildOrientationMenu(
+                                l10n: l10n,
+                                isCompactHeight: isCompactHeight,
+                                isTablet: isTablet,
+                              )
+                            : _buildModeMenu(
+                                l10n: l10n,
+                                orientation: _selectedOrientation!,
+                                isCompactHeight: isCompactHeight,
+                                isTablet: isTablet,
+                              ),
+                      );
+
+                      final cardDecoration = BoxDecoration(
                         color: AppColors.cardCream.withValues(alpha: 0.94),
                         borderRadius: BorderRadius.circular(28),
                         border: Border.all(
@@ -255,9 +751,8 @@ class _HomeScreenState extends State<HomeScreen>
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.boardOuterRim.withValues(
-                              alpha: 0.32,
-                            ),
+                            color: AppColors.boardOuterRim
+                                .withValues(alpha: 0.32),
                             offset: const Offset(0, 6),
                           ),
                           BoxShadow(
@@ -266,359 +761,83 @@ class _HomeScreenState extends State<HomeScreen>
                             offset: const Offset(0, 10),
                           ),
                         ],
-                      ),
-                      child: Row(
-                        children: [
-                          // Left Hero Brand Column
-                          Expanded(
-                            flex: 5,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                AnimatedBuilder(
-                                  animation: _bobController,
-                                  builder: (context, _) {
-                                    final phase =
-                                        _bobController.value * math.pi * 2;
-                                    final dy1 = math.sin(phase) * 5.0;
-                                    final dy2 = math.sin(phase + 1.2) * 5.0;
-                                    final appleSize = isTablet
-                                        ? 68.0
-                                        : (isCompactHeight ? 50.0 : 60.0);
-                                    return FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Transform.translate(
-                                            offset: Offset(0, dy1),
-                                            child: CuteAppleIcon(
-                                              size: appleSize,
-                                              value: 3,
-                                            ),
-                                          ),
-                                          Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                            ),
-                                            child: Text(
-                                              '+',
-                                              style: TextStyle(
-                                                fontSize: isTablet ? 28 : 24,
-                                                fontWeight: FontWeight.w900,
-                                                color: AppColors
-                                                    .primaryGreenShadow,
-                                              ),
-                                            ),
-                                          ),
-                                          Transform.translate(
-                                            offset: Offset(0, dy2),
-                                            child: CuteAppleIcon(
-                                              size: appleSize,
-                                              value: 7,
-                                            ),
-                                          ),
-                                          Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                            ),
-                                            child: Text(
-                                              '=',
-                                              style: TextStyle(
-                                                fontSize: isTablet ? 28 : 24,
-                                                fontWeight: FontWeight.w900,
-                                                color: AppColors
-                                                    .primaryGreenShadow,
-                                              ),
-                                            ),
-                                          ),
-                                          Container(
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: isTablet ? 14 : 10,
-                                              vertical: isTablet ? 8 : 5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: AppColors.sunnyYellow,
-                                              borderRadius:
-                                                  BorderRadius.circular(16),
-                                              border: Border.all(
-                                                color:
-                                                    AppColors.sunnyYellowShadow,
-                                                width: 2.5,
-                                              ),
-                                            ),
-                                            child: Text(
-                                              '10!',
-                                              style: TextStyle(
-                                                fontSize: isTablet ? 26 : 22,
-                                                fontWeight: FontWeight.w900,
-                                                color: AppColors.textDark,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-                                SizedBox(height: isCompactHeight ? 8 : 14),
+                      );
 
-                                Text(
-                                  l10n.appTitle,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: isTablet
-                                        ? 44
-                                        : (isCompactHeight ? 30 : 36),
-                                    fontWeight: FontWeight.w900,
-                                    color: AppColors.coralRed,
-                                    letterSpacing: -0.5,
-                                    height: 1.05,
-                                    shadows: const [
-                                      Shadow(
-                                        color: Color(0x33CE343B),
-                                        offset: Offset(0, 3),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                SizedBox(height: isCompactHeight ? 4 : 8),
-                                Text(
-                                  l10n.appSubtitle,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: isTablet ? 16 : 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textMuted,
-                                  ),
-                                ),
-                                SizedBox(height: isCompactHeight ? 10 : 16),
-
-                                // Best Score Badge
-                                AnimatedBuilder(
-                                  animation: widget.leaderboard,
-                                  builder: (context, _) {
-                                    final best =
-                                        widget.leaderboard.classicBestScore;
-                                    return Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 6,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(18),
-                                        border: Border.all(
-                                          color: AppColors.sunnyYellow,
-                                          width: 2,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Icon(
-                                            Icons.emoji_events_rounded,
-                                            color: AppColors.sunnyYellowShadow,
-                                            size: 19,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            '${l10n.bestScore}: ${l10n.scoreUnit(best)}',
-                                            style: TextStyle(
-                                              fontSize: isTablet ? 15 : 13,
-                                              fontWeight: FontWeight.w900,
-                                              color: AppColors.textDark,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ],
+                      if (isPortraitLayout) {
+                        return Center(
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isTablet ? 32 : 16,
+                              vertical: 14,
                             ),
-                          ),
-
-                          SizedBox(width: isTablet ? 30 : 18),
-
-                          // Right Action Menu Column
-                          Expanded(
-                            flex: 6,
-                            child: AnimatedBuilder(
-                              animation: widget.leaderboard,
-                              builder: (context, _) {
-                                final isGcReady = widget
-                                    .leaderboard.gameCenterStatus.authenticated;
-
-                                return Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: maxContentW),
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: isTablet ? 32 : 20,
+                                  vertical: isTablet ? 28 : 22,
+                                ),
+                                decoration: cardDecoration,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    // 1. Classic Mode CTA
-                                    _ModeButton(
-                                      onPressed: () =>
-                                          _launchMode(GameMode.classic),
-                                      color: AppColors.primaryGreen,
-                                      shadowColor: AppColors.primaryGreenShadow,
-                                      icon: Icons.play_arrow_rounded,
-                                      title: l10n.classicMode,
-                                      subtitle: l10n.classicModeDesc,
-                                      badge: l10n.classicTimeBadge,
-                                      compact: isCompactHeight,
-                                      tablet: isTablet,
+                                    _buildHeroSection(
+                                      l10n: l10n,
+                                      isCompactHeight: false,
+                                      isTablet: isTablet,
+                                      isPortraitLayout: true,
                                     ),
-                                    SizedBox(height: isCompactHeight ? 7 : 11),
-
-                                    // 2. Ranked Mode CTA (Game Center exclusive)
-                                    _ModeButton(
-                                      onPressed: _handleRankedTap,
-                                      color: AppColors.coralRed,
-                                      shadowColor: AppColors.coralRedShadow,
-                                      icon: isGcReady
-                                          ? Icons.emoji_events_rounded
-                                          : Icons.lock_outline_rounded,
-                                      title: l10n.rankedMode,
-                                      subtitle: l10n.rankedModeDesc,
-                                      badge: l10n.rankedTimeBadge,
-                                      compact: isCompactHeight,
-                                      tablet: isTablet,
-                                    ),
-                                    SizedBox(height: isCompactHeight ? 7 : 11),
-
-                                    // 3. Practice Mode CTA
-                                    _ModeButton(
-                                      onPressed: () =>
-                                          _launchMode(GameMode.practice),
-                                      color: AppColors.skyBlue,
-                                      shadowColor: AppColors.skyBlueShadow,
-                                      icon: Icons.school_rounded,
-                                      title: l10n.practiceMode,
-                                      subtitle: l10n.practiceModeDesc,
-                                      compact: isCompactHeight,
-                                      tablet: isTablet,
-                                    ),
-                                    SizedBox(height: isCompactHeight ? 8 : 12),
-
-                                    // Secondary Utility Row: Ranking / How To / Settings
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: ArcadeButton(
-                                            onPressed: _openLeaderboard,
-                                            color: AppColors.sunnyYellow,
-                                            shadowColor:
-                                                AppColors.sunnyYellowShadow,
-                                            borderRadius: 15,
-                                            depth: 4,
-                                            padding: EdgeInsets.symmetric(
-                                              vertical:
-                                                  isCompactHeight ? 8 : 11,
-                                              horizontal: 6,
-                                            ),
-                                            child: Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                const Icon(
-                                                  Icons.emoji_events_rounded,
-                                                  color: AppColors.textDark,
-                                                  size: 17,
-                                                ),
-                                                const SizedBox(width: 5),
-                                                Flexible(
-                                                  child: Text(
-                                                    l10n.ranking,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                      color: AppColors.textDark,
-                                                      fontWeight:
-                                                          FontWeight.w900,
-                                                      fontSize: 12.5,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: ArcadeButton(
-                                            onPressed: _openHowToPlay,
-                                            color: AppColors.berryPurple,
-                                            shadowColor:
-                                                AppColors.berryPurpleShadow,
-                                            borderRadius: 15,
-                                            depth: 4,
-                                            padding: EdgeInsets.symmetric(
-                                              vertical:
-                                                  isCompactHeight ? 8 : 11,
-                                              horizontal: 6,
-                                            ),
-                                            child: Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                const Icon(
-                                                  Icons.help_outline_rounded,
-                                                  color: Colors.white,
-                                                  size: 17,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Flexible(
-                                                  child: Text(
-                                                    l10n.howToPlay,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                      color: Colors.white,
-                                                      fontWeight:
-                                                          FontWeight.w900,
-                                                      fontSize: 12.5,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        ArcadeButton(
-                                          onPressed: _openSettings,
-                                          color: const Color(0xFF7B8FA1),
-                                          shadowColor: const Color(0xFF566877),
-                                          borderRadius: 15,
-                                          depth: 4,
-                                          padding: EdgeInsets.symmetric(
-                                            vertical: isCompactHeight ? 8 : 11,
-                                            horizontal: 13,
-                                          ),
-                                          child: const Icon(
-                                            Icons.settings_rounded,
-                                            color: Colors.white,
-                                            size: 19,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                    SizedBox(height: isTablet ? 26 : 20),
+                                    menuWidget,
                                   ],
-                                );
-                              },
+                                ),
+                              ),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
+                        );
+                      }
+
+                      return Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: maxContentW),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isTablet ? 36 : 18,
+                              vertical: isCompactHeight ? 4 : 14,
+                            ),
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: isTablet ? 36 : 20,
+                                vertical: isCompactHeight ? 8 : 20,
+                              ),
+                              decoration: cardDecoration,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    flex: 5,
+                                    child: _buildHeroSection(
+                                      l10n: l10n,
+                                      isCompactHeight: isCompactHeight,
+                                      isTablet: isTablet,
+                                      isPortraitLayout: false,
+                                    ),
+                                  ),
+                                  SizedBox(width: isTablet ? 30 : 18),
+                                  Expanded(
+                                    flex: 6,
+                                    child: menuWidget,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
-              );
-            },
-          ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -656,20 +875,20 @@ class _ModeButton extends StatelessWidget {
       color: color,
       shadowColor: shadowColor,
       borderRadius: 18,
-      depth: compact ? 4.5 : 5.5,
+      depth: compact ? 4.0 : 5.5,
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 12 : 16,
-        vertical: compact ? 8 : 12,
+        vertical: compact ? 6.5 : 12,
       ),
       child: Row(
         children: [
           Container(
-            padding: EdgeInsets.all(compact ? 6 : 8),
+            padding: EdgeInsets.all(compact ? 5.5 : 8),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.22),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: Colors.white, size: compact ? 22 : 25),
+            child: Icon(icon, color: Colors.white, size: compact ? 20 : 25),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -683,7 +902,7 @@ class _ModeButton extends StatelessWidget {
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
-                    fontSize: tablet ? 19 : (compact ? 15.5 : 17),
+                    fontSize: tablet ? 19 : (compact ? 15 : 17),
                     height: 1.1,
                   ),
                 ),

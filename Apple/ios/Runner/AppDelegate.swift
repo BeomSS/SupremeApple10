@@ -11,7 +11,9 @@ import UIKit
 /// because Main.storyboard references `Runner.GameFlutterViewController`.
 class GameFlutterViewController: FlutterViewController {
   override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge {
-    return .all
+    // Yield edge-gesture deferral while a full-screen modal (AdMob Interstitial
+    // or Game Center sheet) is presented so top-corner close buttons stay responsive.
+    return presentedViewController == nil ? .all : []
   }
 
   override var prefersHomeIndicatorAutoHidden: Bool {
@@ -37,7 +39,9 @@ class GameFlutterViewController: FlutterViewController {
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
-    refreshSystemGestureDeferral()
+    if presentedViewController == nil {
+      refreshSystemGestureDeferral()
+    }
   }
 
   override func viewWillTransition(
@@ -46,7 +50,8 @@ class GameFlutterViewController: FlutterViewController {
   ) {
     super.viewWillTransition(to: size, with: coordinator)
     coordinator.animate(alongsideTransition: nil) { [weak self] _ in
-      self?.refreshSystemGestureDeferral()
+      guard let self = self, self.presentedViewController == nil else { return }
+      self.refreshSystemGestureDeferral()
     }
   }
 

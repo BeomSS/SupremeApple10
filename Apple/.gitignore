@@ -55,3 +55,6 @@ store_assets/android/
 GoogleService-Info.plist
 ios/Runner/GoogleService-Info.plist
 android/app/google-services.json
+
+# Separate GitHub Pages site bundle (push to BeomSS/BeomSS.github.io)
+BeomSS.github.io/

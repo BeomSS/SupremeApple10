@@ -20,6 +20,7 @@ import 'core/services/leaderboard_service.dart';
 import 'core/services/settings_service.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
+import 'game/models/game_mode.dart';
 import 'screens/home_screen.dart';
 
 Future<void> _initFirebaseAndCrashlytics() async {
@@ -48,11 +49,9 @@ Future<void> main() async {
   // Initialize Firebase & Crashlytics early (never blocks if unconfigured/offline)
   await _initFirebaseAndCrashlytics();
 
-  // Enforce landscape-only orientation on phones and tablets (iOS & Android).
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
+  // Allow both Portrait and Landscape on the main menu; gameplay locks to
+  // the player's chosen orientation (17x10 Landscape or 10x17 Portrait).
+  await BoardOrientationX.allowAllOrientations();
   // On Android, enable sticky immersive mode for edge-swipe protection.
   // On iOS, native GameFlutterViewController owns edge gesture deferral
   // (`preferredScreenEdgesDeferringSystemGestures = .all`) so we avoid

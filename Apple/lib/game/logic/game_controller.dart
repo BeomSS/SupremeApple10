@@ -39,6 +39,7 @@ class ClearEvent {
 class GameController extends ChangeNotifier {
   GameController({
     required this.mode,
+    this.orientation = BoardOrientation.landscape,
     required this._audio,
     required this._haptics,
     required this._leaderboard,
@@ -47,9 +48,13 @@ class GameController extends ChangeNotifier {
   }
 
   final GameMode mode;
+  final BoardOrientation orientation;
   final AudioService _audio;
   final HapticService _haptics;
   final LeaderboardService _leaderboard;
+
+  int get boardRows => orientation.rows;
+  int get boardCols => orientation.cols;
 
   late List<List<AppleCell>> _grid;
   final List<List<AppleCell>> _undoStack = [];
@@ -147,14 +152,14 @@ class GameController extends ChangeNotifier {
     _shakeTimer?.cancel();
 
     _grid = mode == GameMode.ranked
-        ? BoardGenerator.generateSolvable()
-        : BoardGenerator.generate();
+        ? BoardGenerator.generateSolvable(rows: boardRows, cols: boardCols)
+        : BoardGenerator.generate(rows: boardRows, cols: boardCols);
     _undoStack.clear();
     _score = 0;
     _combo = 0;
     _maxCombo = 0;
     _multiClears = 0;
-    _remainingApples = GameConstants.totalApples;
+    _remainingApples = orientation.totalApples;
     _remainingSeconds = _initialDurationSeconds.toDouble();
     _lastTickSecond = _initialDurationSeconds;
     _lastBonusSeconds = 0.0;

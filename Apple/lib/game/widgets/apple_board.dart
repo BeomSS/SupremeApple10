@@ -210,7 +210,7 @@ class _AppleBoardState extends State<AppleBoard>
     Color accent = bonusLabel != null
         ? AppColors.sunnyYellowShadow
         : AppColors.primaryGreen;
-    var isBig = event.bonusSeconds >= 0.5;
+    var isBig = event.bonusSeconds >= 1.3;
 
     if (event.combo >= 2) {
       secondary = l10n?.comboBanner(event.combo) ?? '${event.combo} COMBO!';
@@ -263,12 +263,14 @@ class _AppleBoardState extends State<AppleBoard>
 
     final selected = <int>{};
     final grid = widget.controller.grid;
+    final rows = widget.controller.boardRows;
+    final cols = widget.controller.boardCols;
     final halfHit = _cellSize * 0.30; // Forgiving 60% inner apple hitbox
 
-    for (var r = 0; r < GameConstants.boardRows; r++) {
+    for (var r = 0; r < rows; r++) {
       final cy = _gridOrigin.dy + (r + 0.5) * _cellSize;
       if (cy + halfHit < rect.top || cy - halfHit > rect.bottom) continue;
-      for (var c = 0; c < GameConstants.boardCols; c++) {
+      for (var c = 0; c < cols; c++) {
         final cell = grid[r][c];
         if (cell.isCleared) continue;
         final cx = _gridOrigin.dx + (c + 0.5) * _cellSize;
@@ -335,16 +337,21 @@ class _AppleBoardState extends State<AppleBoard>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final innerPad = constraints.maxHeight < 340 ? 6.0 : 10.0;
+        final innerPad =
+            (constraints.maxHeight < 340 || constraints.maxWidth < 380)
+                ? 6.0
+                : 10.0;
         final availW = math.max(100.0, constraints.maxWidth - innerPad * 2);
         final availH = math.max(80.0, constraints.maxHeight - innerPad * 2);
 
+        final cols = ctrl.boardCols;
+        final rows = ctrl.boardRows;
         final cellSize = math.min(
-          availW / GameConstants.boardCols,
-          availH / GameConstants.boardRows,
+          availW / cols,
+          availH / rows,
         );
-        final gridW = cellSize * GameConstants.boardCols;
-        final gridH = cellSize * GameConstants.boardRows;
+        final gridW = cellSize * cols;
+        final gridH = cellSize * rows;
         final trayW = gridW + innerPad * 2;
         final trayH = gridH + innerPad * 2;
 
@@ -434,66 +441,78 @@ class _AppleBoardState extends State<AppleBoard>
                               ),
                             ],
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 10,
+                            runSpacing: 8,
                             children: [
-                              const Icon(
-                                Icons.info_outline_rounded,
-                                color: AppColors.sunnyYellowShadow,
-                                size: 22,
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  l10n.deadlockNotice,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 13.5,
-                                    color: AppColors.textDark,
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.info_outline_rounded,
+                                    color: AppColors.sunnyYellowShadow,
+                                    size: 20,
                                   ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              if (ctrl.mode == GameMode.practice)
-                                ArcadeButton(
-                                  onPressed: ctrl.shuffleRemaining,
-                                  color: AppColors.skyBlue,
-                                  shadowColor: AppColors.skyBlueShadow,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  borderRadius: 12,
-                                  depth: 3,
-                                  child: Text(
-                                    l10n.shuffle,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 12.5,
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      l10n.deadlockNotice,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 13,
+                                        color: AppColors.textDark,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              if (ctrl.mode == GameMode.practice)
-                                const SizedBox(width: 8),
-                              ArcadeButton(
-                                onPressed: ctrl.finishEarly,
-                                color: AppColors.coralRed,
-                                shadowColor: AppColors.coralRedShadow,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
-                                ),
-                                borderRadius: 12,
-                                depth: 3,
-                                child: Text(
-                                  l10n.finishNow,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 12.5,
+                                ],
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (ctrl.mode == GameMode.practice) ...[
+                                    ArcadeButton(
+                                      onPressed: ctrl.shuffleRemaining,
+                                      color: AppColors.skyBlue,
+                                      shadowColor: AppColors.skyBlueShadow,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 6,
+                                      ),
+                                      borderRadius: 12,
+                                      depth: 3,
+                                      child: Text(
+                                        l10n.shuffle,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12.5,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
+                                  ArcadeButton(
+                                    onPressed: ctrl.finishEarly,
+                                    color: AppColors.coralRed,
+                                    shadowColor: AppColors.coralRedShadow,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    borderRadius: 12,
+                                    depth: 3,
+                                    child: Text(
+                                      l10n.finishNow,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ],
                           ),
@@ -589,8 +608,10 @@ class _AppleBoardPainter extends CustomPainter {
         ? 0.0
         : math.sin(nowMs / 24.0) * cellSize * 0.09;
 
-    for (var r = 0; r < GameConstants.boardRows; r++) {
-      for (var c = 0; c < GameConstants.boardCols; c++) {
+    final rows = grid.length;
+    final cols = rows == 0 ? 0 : grid.first.length;
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
         final cell = grid[r][c];
         if (cell.isCleared) continue;
 

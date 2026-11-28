@@ -11,8 +11,14 @@ class HowToPlayDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
+    final screenW = MediaQuery.sizeOf(context).width;
+    final useSingleColumn = screenW < 500;
+
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: useSingleColumn ? 16 : 24,
+        vertical: 16,
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: SingleChildScrollView(
@@ -44,52 +50,82 @@ class HowToPlayDialog extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              // 2x2 landscape cards
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _RuleCard(
-                      icon: Icons.crop_free_rounded,
-                      color: AppColors.skyBlue,
-                      title: l10n.howToRule1Title,
-                      body: l10n.howToRule1Body,
+              if (useSingleColumn) ...[
+                _RuleCard(
+                  icon: Icons.crop_free_rounded,
+                  color: AppColors.skyBlue,
+                  title: l10n.howToRule1Title,
+                  body: l10n.howToRule1Body,
+                ),
+                const SizedBox(height: 8),
+                _RuleCard(
+                  icon: Icons.looks_one_rounded,
+                  color: AppColors.coralRed,
+                  title: l10n.howToRule2Title,
+                  body: l10n.howToRule2Body,
+                ),
+                const SizedBox(height: 8),
+                _RuleCard(
+                  icon: Icons.grid_view_rounded,
+                  color: AppColors.primaryGreen,
+                  title: l10n.howToRule3Title,
+                  body: l10n.howToRule3Body,
+                ),
+                const SizedBox(height: 8),
+                _RuleCard(
+                  icon: Icons.auto_awesome_rounded,
+                  color: AppColors.berryPurple,
+                  title: l10n.howToRule4Title,
+                  body: l10n.howToRule4Body,
+                ),
+              ] else ...[
+                // 2x2 landscape cards
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _RuleCard(
+                        icon: Icons.crop_free_rounded,
+                        color: AppColors.skyBlue,
+                        title: l10n.howToRule1Title,
+                        body: l10n.howToRule1Body,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _RuleCard(
-                      icon: Icons.looks_one_rounded,
-                      color: AppColors.coralRed,
-                      title: l10n.howToRule2Title,
-                      body: l10n.howToRule2Body,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _RuleCard(
+                        icon: Icons.looks_one_rounded,
+                        color: AppColors.coralRed,
+                        title: l10n.howToRule2Title,
+                        body: l10n.howToRule2Body,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _RuleCard(
-                      icon: Icons.grid_view_rounded,
-                      color: AppColors.primaryGreen,
-                      title: l10n.howToRule3Title,
-                      body: l10n.howToRule3Body,
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _RuleCard(
+                        icon: Icons.grid_view_rounded,
+                        color: AppColors.primaryGreen,
+                        title: l10n.howToRule3Title,
+                        body: l10n.howToRule3Body,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _RuleCard(
-                      icon: Icons.auto_awesome_rounded,
-                      color: AppColors.berryPurple,
-                      title: l10n.howToRule4Title,
-                      body: l10n.howToRule4Body,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _RuleCard(
+                        icon: Icons.auto_awesome_rounded,
+                        color: AppColors.berryPurple,
+                        title: l10n.howToRule4Title,
+                        body: l10n.howToRule4Body,
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
               SizedBox(
                 width: 160,

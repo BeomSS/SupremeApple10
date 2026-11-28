@@ -62,22 +62,30 @@ class BoardGenerator {
     [2, 2, 3, 3],
   ];
 
-  /// Generates an organic, non-monotonous, 100%-clearable 10x17 board.
-  static List<List<AppleCell>> generate({Random? random}) {
-    return generateSolvable(random: random);
+  /// Generates an organic, non-monotonous, 100%-clearable board (10x17 or 17x10).
+  static List<List<AppleCell>> generate({
+    int rows = GameConstants.boardRows,
+    int cols = GameConstants.boardCols,
+    Random? random,
+  }) {
+    return generateSolvable(rows: rows, cols: cols, random: random);
   }
 
   /// Generates a 100%-clearable organic board via Forward-Gap Carving and picks
   /// the most playable candidate under an independent casual greedy playout.
-  static List<List<AppleCell>> generateSolvable({Random? random}) {
+  static List<List<AppleCell>> generateSolvable({
+    int rows = GameConstants.boardRows,
+    int cols = GameConstants.boardCols,
+    Random? random,
+  }) {
     final rng = random ?? Random();
 
     List<int>? bestValues;
     var bestScore = -1;
 
     for (var attempt = 0; attempt < 24; attempt++) {
-      final candidate = _carveOrganicSolvableBoard(rng);
-      final adjPairs = _countAdjacentPairs(candidate);
+      final candidate = _carveOrganicSolvableBoard(rng, rows: rows, cols: cols);
+      final adjPairs = _countAdjacentPairs(candidate, rows: rows, cols: cols);
 
       // Avoid both barren boards and overly easy brick-packed boards
       if (adjPairs < 14 || adjPairs > 34) {
@@ -87,28 +95,37 @@ class BoardGenerator {
         continue;
       }
 
-      final casualCleared = _simulateCasualPlayout(candidate);
+      final casualCleared = _simulateCasualPlayout(
+        candidate,
+        rows: rows,
+        cols: cols,
+      );
       if (casualCleared > bestScore) {
         bestScore = casualCleared;
         bestValues = candidate;
-        if (casualCleared >= 166) {
+        if (casualCleared >= (rows * cols) - 4) {
           break;
         }
       }
     }
 
-    final finalValues = bestValues ?? _carveOrganicSolvableBoard(rng);
-    return _buildGrid(finalValues);
+    final finalValues =
+        bestValues ?? _carveOrganicSolvableBoard(rng, rows: rows, cols: cols);
+    return _buildGrid(finalValues, rows: rows, cols: cols);
   }
 
   /// Carves 170 cells in forward clear order: each carved group is a valid
   /// obstacle-free drag rectangle over the remaining (uncarved) cells, creating
   /// rich cross-gap combinations rather than monotonous adjacent domino stripes.
-  static List<int> _carveOrganicSolvableBoard(Random rng) {
-    const cols = GameConstants.boardCols;
-    final values = List<int>.filled(GameConstants.totalApples, 5);
-    final active = List<bool>.filled(GameConstants.totalApples, true);
-    final remaining = List<int>.generate(GameConstants.totalApples, (i) => i);
+  static List<int> _carveOrganicSolvableBoard(
+    Random rng, {
+    required int rows,
+    required int cols,
+  }) {
+    final total = rows * cols;
+    final values = List<int>.filled(total, 5);
+    final active = List<bool>.filled(total, true);
+    final remaining = List<int>.generate(total, (i) => i);
 
     int countActiveInRect(int r1, int c1, int r2, int c2) {
       var cnt = 0;
@@ -304,9 +321,11 @@ class BoardGenerator {
   }
 
   /// Counts immediately adjacent 1x2 and 2x1 sum-to-10 pairs.
-  static int _countAdjacentPairs(List<int> flatValues) {
-    const rows = GameConstants.boardRows;
-    const cols = GameConstants.boardCols;
+  static int _countAdjacentPairs(
+    List<int> flatValues, {
+    required int rows,
+    required int cols,
+  }) {
     var count = 0;
     for (var r = 0; r < rows; r++) {
       final rowOff = r * cols;
@@ -326,13 +345,16 @@ class BoardGenerator {
   /// Independent casual greedy playout (matching `BoardSolver.findBestHint`
   /// tight-area priority) to measure how deeply a casual player clears without
   /// knowing the carved solution order.
-  static int _simulateCasualPlayout(List<int> initialFlat) {
-    const rows = GameConstants.boardRows;
-    const cols = GameConstants.boardCols;
+  static int _simulateCasualPlayout(
+    List<int> initialFlat, {
+    required int rows,
+    required int cols,
+  }) {
+    final total = rows * cols;
     final board = List<int>.from(initialFlat);
     final sumP = List<int>.filled((rows + 1) * (cols + 1), 0);
     final cntP = List<int>.filled((rows + 1) * (cols + 1), 0);
-    const stride = cols + 1;
+    final stride = cols + 1;
 
     int rectCnt(int r1, int c1, int r2, int c2) =>
         cntP[(r2 + 1) * stride + c2 + 1] -
@@ -342,7 +364,7 @@ class BoardGenerator {
 
     var cleared = 0;
 
-    while (cleared < GameConstants.totalApples) {
+    while (cleared < total) {
       for (var r = 0; r < rows; r++) {
         final rOff = r * cols;
         final pRow = (r + 1) * stride;
@@ -530,15 +552,19 @@ class BoardGenerator {
     }
   }
 
-  static List<List<AppleCell>> _buildGrid(List<int> flatValues) {
+  static List<List<AppleCell>> _buildGrid(
+    List<int> flatValues, {
+    required int rows,
+    required int cols,
+  }) {
     return List.generate(
-      GameConstants.boardRows,
+      rows,
       (r) => List.generate(
-        GameConstants.boardCols,
+        cols,
         (c) => AppleCell(
           row: r,
           col: c,
-          value: flatValues[r * GameConstants.boardCols + c],
+          value: flatValues[r * cols + c],
         ),
       ),
     );

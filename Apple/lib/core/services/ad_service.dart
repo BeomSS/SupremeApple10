@@ -7,6 +7,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/ad_constants.dart';
+import '../../game/models/game_mode.dart';
 
 /// Manages Google AdMob initialization, ATT authorization, the once-per-session
 /// post-first-game interstitial ad, and the 1-hour background reset rule.
@@ -23,15 +24,19 @@ class AdService extends ChangeNotifier {
   bool _hasShownSessionInterstitial = false;
   bool _isLoadingInterstitial = false;
   InterstitialAd? _interstitialAd;
+  BoardOrientation? _loadedOrientation;
+  BoardOrientation? _loadingOrientation;
   DateTime? _lastBackgroundAt;
 
   bool get isSupportedPlatform =>
       adsEnabled && !kIsWeb && (Platform.isIOS || Platform.isAndroid);
   bool get isSdkInitialized => _sdkInitialized;
   bool get hasShownSessionInterstitial => _hasShownSessionInterstitial;
+  BoardOrientation? get loadedOrientation => _loadedOrientation;
 
-  /// Requests iOS ATT authorization (after first frame) and initializes AdMob SDK,
-  /// then silently preloads the 1-time interstitial for the first completed game.
+  /// Requests iOS ATT authorization (after first frame) and initializes AdMob SDK.
+  /// Interstitial preloading is triggered once the player selects an orientation
+  /// so the ad matches the active screen orientation (avoiding iOS close-button clipping).
   Future<void> init() async {
     if (!isSupportedPlatform || _sdkInitialized) return;
 
@@ -51,23 +56,58 @@ class AdService extends ChangeNotifier {
       await MobileAds.instance.initialize();
       _sdkInitialized = true;
       notifyListeners();
-      preloadInterstitial();
+      if (_loadingOrientation != null && _interstitialAd == null) {
+        final target = _loadingOrientation!;
+        _loadingOrientation = null;
+        ensureInterstitialForOrientation(target);
+      }
     } catch (e) {
       debugPrint('AdService: MobileAds init error: $e');
     }
   }
 
-  /// Preloads a single interstitial ad if the current session hasn't shown one yet.
-  void preloadInterstitial() {
-    if (!isSupportedPlatform || !_sdkInitialized) return;
-    if (_hasShownSessionInterstitial || _interstitialAd != null || _isLoadingInterstitial) {
+  /// Preloads a single interstitial ad matched to [orientation].
+  /// If an ad was previously loaded for the opposite orientation, it is disposed
+  /// and reloaded so iOS safe-area / close-button hitboxes stay properly aligned.
+  void ensureInterstitialForOrientation(BoardOrientation orientation) {
+    if (!isSupportedPlatform) return;
+    if (_hasShownSessionInterstitial) return;
+
+    if (!_sdkInitialized) {
+      // Remember desired orientation so init() loads it once SDK is ready.
+      _loadingOrientation = orientation;
       return;
     }
 
+    if (_interstitialAd != null) {
+      if (_loadedOrientation == orientation) {
+        return;
+      }
+      // Dispose ad loaded in opposite orientation before loading a fresh one.
+      _interstitialAd!.dispose();
+      _interstitialAd = null;
+      _loadedOrientation = null;
+    }
+
+    if (_isLoadingInterstitial) {
+      if (_loadingOrientation == orientation) {
+        return;
+      }
+      // Update desired orientation; stale callback will discard itself on finish.
+      _loadingOrientation = orientation;
+      return;
+    }
+
+    _preloadInterstitialFor(orientation);
+  }
+
+  void _preloadInterstitialFor(BoardOrientation orientation) {
     final unitId = AdConstants.interstitialUnitId;
     if (unitId.isEmpty) return;
 
     _isLoadingInterstitial = true;
+    _loadingOrientation = orientation;
+
     InterstitialAd.load(
       adUnitId: unitId,
       request: const AdRequest(),
@@ -78,7 +118,16 @@ class AdService extends ChangeNotifier {
             ad.dispose();
             return;
           }
+          // If player switched orientation while this ad was loading, discard
+          // and reload for the latest requested orientation.
+          final desired = _loadingOrientation;
+          if (desired != null && desired != orientation) {
+            ad.dispose();
+            _preloadInterstitialFor(desired);
+            return;
+          }
           _interstitialAd = ad;
+          _loadedOrientation = orientation;
         },
         onAdFailedToLoad: (error) {
           _isLoadingInterstitial = false;
@@ -90,19 +139,35 @@ class AdService extends ChangeNotifier {
 
   /// Shows the interstitial ad ONCE per session right after the first game ends
   /// and before the score dialog appears. Never shows on 2nd+ games in the same
-  /// session, and never blocks if offline or not yet loaded.
-  Future<void> showFirstGameInterstitialIfEligible() async {
+  /// session, never shows an orientation-mismatched ad, and never blocks if offline.
+  Future<void> showFirstGameInterstitialIfEligible({
+    BoardOrientation? orientation,
+  }) async {
     if (!isSupportedPlatform) return;
     if (_hasShownSessionInterstitial) return;
 
     final ad = _interstitialAd;
     if (ad == null) {
       // Ad wasn't ready (e.g. offline); don't block the player's score dialog.
-      preloadInterstitial();
+      if (orientation != null) {
+        ensureInterstitialForOrientation(orientation);
+      }
+      return;
+    }
+
+    // Never show an ad loaded in the opposite orientation (prevents iOS X-button clipping).
+    if (orientation != null &&
+        _loadedOrientation != null &&
+        _loadedOrientation != orientation) {
+      ad.dispose();
+      _interstitialAd = null;
+      _loadedOrientation = null;
+      ensureInterstitialForOrientation(orientation);
       return;
     }
 
     _interstitialAd = null;
+    _loadedOrientation = null;
     _hasShownSessionInterstitial = true;
 
     final completer = Completer<void>();
@@ -170,13 +235,17 @@ class AdService extends ChangeNotifier {
   /// Re-arms the once-per-session post-first-game interstitial ad.
   void resetSessionInterstitial() {
     _hasShownSessionInterstitial = false;
-    preloadInterstitial();
+    _interstitialAd?.dispose();
+    _interstitialAd = null;
+    _loadedOrientation = null;
+    _loadingOrientation = null;
   }
 
   @override
   void dispose() {
     _interstitialAd?.dispose();
     _interstitialAd = null;
+    _loadedOrientation = null;
     super.dispose();
   }
 }

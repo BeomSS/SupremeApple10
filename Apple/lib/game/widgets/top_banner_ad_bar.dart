@@ -121,16 +121,21 @@ class _TopBannerAdBarState extends State<TopBannerAdBar> {
   @override
   Widget build(BuildContext context) {
     if (widget.debugReserveHeightForTest) {
-      return Container(
-        height: 50,
-        margin: const EdgeInsets.only(bottom: 4),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.cardCream.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.cardBorder, width: 1.5),
+      return Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Container(
+            height: 50,
+            margin: const EdgeInsets.only(bottom: 4),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.cardCream.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.cardBorder, width: 1.5),
+            ),
+            child: const SizedBox(width: 320, height: 50),
+          ),
         ),
-        child: const SizedBox(width: 320, height: 50),
       );
     }
 
@@ -141,19 +146,22 @@ class _TopBannerAdBarState extends State<TopBannerAdBar> {
     return Padding(
       padding: const EdgeInsets.only(top: 2, bottom: 4),
       child: Center(
-        child: Container(
-          width: _loadedSize!.width.toDouble() + 8,
-          height: _loadedSize!.height.toDouble() + 4,
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          decoration: BoxDecoration(
-            color: AppColors.cardCream.withValues(alpha: 0.92),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.cardBorder, width: 1.5),
-          ),
-          child: SizedBox(
-            width: _loadedSize!.width.toDouble(),
-            height: _loadedSize!.height.toDouble(),
-            child: AdWidget(ad: _bannerAd!),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Container(
+            width: _loadedSize!.width.toDouble() + 8,
+            height: _loadedSize!.height.toDouble() + 4,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppColors.cardCream.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.cardBorder, width: 1.5),
+            ),
+            child: SizedBox(
+              width: _loadedSize!.width.toDouble(),
+              height: _loadedSize!.height.toDouble(),
+              child: AdWidget(ad: _bannerAd!),
+            ),
           ),
         ),
       ),

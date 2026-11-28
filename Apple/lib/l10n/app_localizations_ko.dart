@@ -302,4 +302,25 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get resume => '계속하기';
+
+  @override
+  String get playLandscape => '가로로 플레이하기';
+
+  @override
+  String get playLandscapeDesc => '근본 17×10 보드 · 클래식 / 랭크 / 연습';
+
+  @override
+  String get playPortrait => '세로로 플레이하기';
+
+  @override
+  String get playPortraitDesc => '한 손 10×17 보드 · 클래식 / 랭크 / 연습';
+
+  @override
+  String get landscapeModeLabel => '가로 모드 (17×10)';
+
+  @override
+  String get portraitModeLabel => '세로 모드 (10×17)';
+
+  @override
+  String get back => '뒤로';
 }

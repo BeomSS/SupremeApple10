@@ -12,6 +12,7 @@ import 'package:apple_game/game/logic/board_solver.dart';
 import 'package:apple_game/game/logic/game_controller.dart';
 import 'package:apple_game/game/models/apple_cell.dart';
 import 'package:apple_game/game/models/game_mode.dart';
+import 'package:apple_game/game/widgets/apple_board.dart';
 import 'package:apple_game/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -183,13 +184,38 @@ void main() {
       }
     });
 
-    test('Ranked bonus seconds scale tightly from 0.2s up to 1.0s', () {
-      expect(GameConstants.rankedBonusSeconds(1), closeTo(0.2, 0.001));
-      expect(GameConstants.rankedBonusSeconds(2), closeTo(0.3, 0.001));
-      expect(GameConstants.rankedBonusSeconds(3), closeTo(0.4, 0.001));
-      expect(GameConstants.rankedBonusSeconds(4), closeTo(0.5, 0.001));
-      expect(GameConstants.rankedBonusSeconds(5), closeTo(0.6, 0.001));
-      expect(GameConstants.rankedBonusSeconds(8), closeTo(1.0, 0.001));
+    test('Ranked bonus seconds scale cleanly from 0.5s up to 2.0s (Option A)', () {
+      expect(GameConstants.comboWindowMs, 4500);
+      expect(GameConstants.rankedBonusSeconds(1), closeTo(0.5, 0.001));
+      expect(GameConstants.rankedBonusSeconds(2), closeTo(0.7, 0.001));
+      expect(GameConstants.rankedBonusSeconds(3), closeTo(0.9, 0.001));
+      expect(GameConstants.rankedBonusSeconds(4), closeTo(1.1, 0.001));
+      expect(GameConstants.rankedBonusSeconds(5), closeTo(1.3, 0.001));
+      expect(GameConstants.rankedBonusSeconds(6), closeTo(1.5, 0.001));
+      expect(GameConstants.rankedBonusSeconds(7), closeTo(1.8, 0.001));
+      expect(GameConstants.rankedBonusSeconds(8), closeTo(2.0, 0.001));
+      expect(GameConstants.rankedBonusSeconds(30), closeTo(2.0, 0.001));
+    });
+
+    test('Portrait 10x17 board generates 17 rows x 10 cols (170 apples) with sum % 10 == 0', () {
+      for (var seed = 0; seed < 5; seed++) {
+        final grid = BoardGenerator.generateSolvable(
+          rows: BoardOrientation.portrait.rows,
+          cols: BoardOrientation.portrait.cols,
+          random: Random(seed + 500),
+        );
+        expect(grid.length, 17);
+        expect(grid.first.length, 10);
+        var total = 0;
+        for (final row in grid) {
+          for (final cell in row) {
+            expect(cell.value, inInclusiveRange(1, 9));
+            total += cell.value;
+          }
+        }
+        expect(total % GameConstants.targetSum, 0);
+        expect(BoardSolver.findValidMoves(grid).length, greaterThanOrEqualTo(18));
+      }
     });
   });
 
@@ -277,6 +303,38 @@ void main() {
         );
       }
     });
+    test('Portrait GameController clears valid moves on 17x10 grid cleanly', () {
+      final ctrl = GameController(
+        mode: GameMode.classic,
+        orientation: BoardOrientation.portrait,
+        audio: audio,
+        haptics: haptics,
+        leaderboard: leaderboard,
+      );
+      addTearDown(ctrl.dispose);
+
+      expect(ctrl.boardRows, 17);
+      expect(ctrl.boardCols, 10);
+      expect(ctrl.grid.length, 17);
+      expect(ctrl.grid.first.length, 10);
+      expect(ctrl.remainingApples, 170);
+
+      final move = BoardSolver.findBestHint(ctrl.grid)!;
+      final keys = <int>{};
+      for (var r = move.r1; r <= move.r2; r++) {
+        for (var c = move.c1; c <= move.c2; c++) {
+          if (!ctrl.grid[r][c].isCleared) {
+            keys.add(ctrl.grid[r][c].key);
+          }
+        }
+      }
+      ctrl.updateSelection(keys);
+      expect(ctrl.selectedSum, 10);
+      ctrl.commitSelection();
+      expect(ctrl.score, move.appleCount);
+      expect(ctrl.remainingApples, 170 - move.appleCount);
+    });
+
     test('AdService 1-hour background reset threshold works accurately', () async {
       SharedPreferences.setMockInitialValues({});
       final adService = AdService(adsEnabled: false);
@@ -299,8 +357,12 @@ void main() {
     });
   });
 
-  group('Responsive Landscape UI', () {
-    Future<void> pumpAppAtSize(WidgetTester tester, Size size) async {
+  group('Responsive Landscape & Portrait UI', () {
+    Future<void> pumpAppAtSize(
+      WidgetTester tester,
+      Size size, {
+      String localeCode = 'ko',
+    }) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1.0;
@@ -310,7 +372,7 @@ void main() {
       await settings.load();
       await settings.setSoundEnabled(false);
       await settings.setHapticsEnabled(false);
-      await settings.setLocaleCode('ko');
+      await settings.setLocaleCode(localeCode);
 
       final audio = AudioService(settings);
       final haptics = HapticService(settings);
@@ -330,11 +392,19 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
 
-    testWidgets('Home and Classic Mode render cleanly on iPhone landscape (844x390)',
+    testWidgets('Home 1-depth -> 2-depth and Classic Mode render cleanly on iPhone landscape (844x390)',
         (tester) async {
       await pumpAppAtSize(tester, const Size(844, 390));
       expect(find.text('천하제일 사과게임'), findsOneWidget);
+      expect(find.text('가로로 플레이하기'), findsOneWidget);
+      expect(find.text('세로로 플레이하기'), findsOneWidget);
+
+      // Depth 1 -> Depth 2 (Landscape)
+      await tester.tap(find.text('가로로 플레이하기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('클래식 모드'), findsOneWidget);
+      expect(find.text('랭크 모드'), findsOneWidget);
       expect(find.text('연습 모드'), findsOneWidget);
 
       await tester.tap(find.text('클래식 모드'));
@@ -359,10 +429,97 @@ void main() {
       expect(find.text('일시정지'), findsNothing);
     });
 
+    testWidgets('Portrait flow (Home -> Portrait -> Classic & Practice) renders cleanly on iPhone portrait (390x844)',
+        (tester) async {
+      await pumpAppAtSize(tester, const Size(390, 844));
+      expect(find.text('천하제일 사과게임'), findsOneWidget);
+      expect(find.text('가로로 플레이하기'), findsOneWidget);
+      expect(find.text('세로로 플레이하기'), findsOneWidget);
+
+      // Depth 1 -> Depth 2 (Portrait)
+      await tester.tap(find.text('세로로 플레이하기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('세로 모드 (10×17)'), findsOneWidget);
+      expect(find.text('클래식 모드'), findsOneWidget);
+      expect(find.text('랭크 모드'), findsOneWidget);
+      expect(find.text('연습 모드'), findsOneWidget);
+
+      // Back button returns to Depth 1
+      await tester.tap(find.text('뒤로'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('세로로 플레이하기'), findsOneWidget);
+
+      // Enter Portrait Practice Mode
+      await tester.tap(find.text('세로로 플레이하기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('연습 모드'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('힌트'), findsOneWidget);
+      expect(find.text('되돌리기'), findsOneWidget);
+      expect(find.text('셔플'), findsOneWidget);
+    });
+
+    testWidgets('Compact iPhone SE portrait (375x667) renders Classic Mode & dialogs cleanly',
+        (tester) async {
+      await pumpAppAtSize(tester, const Size(375, 667));
+      expect(find.text('세로로 플레이하기'), findsOneWidget);
+
+      // Open How to Play dialog in narrow portrait
+      await tester.tap(find.text('게임 방법'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('1. 사각형으로 드래그'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pump(const Duration(milliseconds: 250));
+
+      // Enter Portrait Classic Mode
+      await tester.tap(find.text('세로로 플레이하기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('클래식 모드'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('점수'), findsOneWidget);
+
+      // Verify AppleBoard rect does NOT shift vertically when combo HUD badge appears
+      final boardFinder = find.byType(AppleBoard);
+      final beforeRect = tester.getRect(boardFinder);
+      final boardWidget = tester.widget<AppleBoard>(boardFinder);
+      final ctrl = boardWidget.controller;
+      for (var step = 0; step < 2; step++) {
+        final move = BoardSolver.findBestHint(ctrl.grid)!;
+        final keys = <int>{};
+        for (var r = move.r1; r <= move.r2; r++) {
+          for (var c = move.c1; c <= move.c2; c++) {
+            if (!ctrl.grid[r][c].isCleared) {
+              keys.add(ctrl.grid[r][c].key);
+            }
+          }
+        }
+        ctrl.updateSelection(keys);
+        ctrl.commitSelection();
+      }
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('x2 COMBO'), findsOneWidget);
+      final afterRect = tester.getRect(boardFinder);
+      expect(afterRect, equals(beforeRect));
+      expect(afterRect.top, equals(beforeRect.top));
+      expect(afterRect.height, equals(beforeRect.height));
+    });
+
     testWidgets('Home and Practice Mode render cleanly on iPad landscape (1180x820)',
         (tester) async {
       await pumpAppAtSize(tester, const Size(1180, 820));
       expect(find.text('천하제일 사과게임'), findsOneWidget);
+
+      await tester.tap(find.text('가로로 플레이하기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
       await tester.tap(find.text('연습 모드'));
       await tester.pump();
@@ -374,35 +531,16 @@ void main() {
 
     testWidgets('Compact iPhone SE landscape (667x375) and English locale dialogs render cleanly',
         (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      tester.view.physicalSize = const Size(667, 375);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-
-      final settings = SettingsService();
-      await settings.load();
-      await settings.setSoundEnabled(false);
-      await settings.setHapticsEnabled(false);
-      await settings.setLocaleCode('en');
-
-      final audio = AudioService(settings);
-      final haptics = HapticService(settings);
-      final leaderboard = LeaderboardService();
-      final adService = AdService(adsEnabled: false);
-
-      await tester.pumpWidget(
-        AppleGameApp(
-          settings: settings,
-          audio: audio,
-          haptics: haptics,
-          leaderboard: leaderboard,
-          adService: adService,
-          debugReserveBannerForTest: true,
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 200));
+      await pumpAppAtSize(tester, const Size(667, 375), localeCode: 'en');
 
       expect(find.text('Supreme Apple 10'), findsOneWidget);
+      expect(find.text('Play Landscape'), findsOneWidget);
+      expect(find.text('Play Portrait'), findsOneWidget);
+
+      // Verify Depth 2 fits cleanly on compact SE landscape
+      await tester.tap(find.text('Play Landscape'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Classic Mode'), findsOneWidget);
       expect(find.text('Practice Mode'), findsOneWidget);
 

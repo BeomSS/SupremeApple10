@@ -22,6 +22,7 @@ class GameScreen extends StatefulWidget {
   const GameScreen({
     super.key,
     required this.mode,
+    this.orientation = BoardOrientation.landscape,
     required this.settings,
     required this.audio,
     required this.haptics,
@@ -31,6 +32,7 @@ class GameScreen extends StatefulWidget {
   });
 
   final GameMode mode;
+  final BoardOrientation orientation;
   final SettingsService settings;
   final AudioService audio;
   final HapticService haptics;
@@ -50,8 +52,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.orientation.applyDeviceOrientation();
+    widget.adService.ensureInterstitialForOrientation(widget.orientation);
     _controller = GameController(
       mode: widget.mode,
+      orientation: widget.orientation,
       audio: widget.audio,
       haptics: widget.haptics,
       leaderboard: widget.leaderboard,
@@ -90,7 +95,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         if (!mounted) return;
         // Show once-per-session interstitial ad right before the score dialog
         // on the first completed game only (2nd+ games open score immediately).
-        await widget.adService.showFirstGameInterstitialIfEligible();
+        await widget.adService.showFirstGameInterstitialIfEligible(
+          orientation: widget.orientation,
+        );
         if (!mounted) return;
         await _showGameOverDialog();
       });
@@ -284,9 +291,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                           (constraints.maxHeight == 0
                               ? 1
                               : constraints.maxHeight);
-                      // Wide phones -> Right-side HUD rail (100% height for board)
-                      // iPads / tablets -> Top HUD bar (100% width for board)
-                      final useSideRail = aspectRatio >= 1.62;
+                      // Wide landscape phones -> Right-side HUD rail (100% height for 17x10 board)
+                      // Portrait phones & tablets -> Top HUD bar (maximizes 10x17 or tablet board)
+                      final useSideRail =
+                          widget.orientation == BoardOrientation.landscape &&
+                              aspectRatio >= 1.62;
 
                       final board = AppleBoard(
                         controller: _controller,
@@ -320,12 +329,18 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                         );
                       }
 
+                      final isPortraitPhone =
+                          widget.orientation == BoardOrientation.portrait &&
+                              constraints.maxWidth < 700;
                       return Padding(
-                        padding: const EdgeInsets.all(14),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isPortraitPhone ? 8 : 14,
+                          vertical: isPortraitPhone ? 8 : 14,
+                        ),
                         child: Column(
                           children: [
                             hud,
-                            const SizedBox(height: 12),
+                            SizedBox(height: isPortraitPhone ? 8 : 12),
                             Expanded(child: board),
                           ],
                         ),

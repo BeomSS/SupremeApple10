@@ -66,7 +66,14 @@ class GameHudPanel extends StatelessWidget {
         if (isSideRail) {
           return _buildSideRail(context);
         }
-        return _buildTopBar(context);
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 700) {
+              return _buildCompactTopBar(context);
+            }
+            return _buildTopBar(context);
+          },
+        );
       },
     );
   }
@@ -378,7 +385,309 @@ class GameHudPanel extends StatelessWidget {
     );
   }
 
-  /// Sleek top bar for iPads & tablets (gives full horizontal width to the 17x10 board).
+  /// Compact 2-row top HUD for portrait phones (narrow width < 700px).
+  Widget _buildCompactTopBar(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isTimed = controller.isTimedMode;
+    final isRanked = controller.mode == GameMode.ranked;
+    final timerColor = _timerColor();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.cardCream.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isRanked ? AppColors.sunnyYellowShadow : AppColors.boardBorder,
+          width: 3,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: (isRanked
+                    ? AppColors.sunnyYellowShadow
+                    : AppColors.boardOuterRim)
+                .withValues(alpha: 0.25),
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Row 1: Home + Score/Best Pill + Reset + Settings
+          Row(
+            children: [
+              _MiniIconButton(
+                icon: Icons.home_rounded,
+                color: AppColors.sunnyYellow,
+                shadowColor: AppColors.sunnyYellowShadow,
+                onPressed: onHomeTap,
+                size: 36,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Container(
+                  height: 38,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: AppColors.cardBorder, width: 1.8),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isRanked)
+                          const Icon(
+                            Icons.emoji_events_rounded,
+                            color: AppColors.sunnyYellowShadow,
+                            size: 20,
+                          )
+                        else
+                          const CuteAppleIcon(size: 20, drawNumber: false),
+                        const SizedBox(width: 6),
+                        Text(
+                          isRanked ? l10n.remainingApples : l10n.score,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          isRanked
+                              ? '${controller.remainingApples}'
+                              : '${controller.score}',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: isRanked
+                                ? AppColors.berryPurpleShadow
+                                : AppColors.coralRed,
+                            height: 1.0,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          width: 1.5,
+                          height: 18,
+                          color: AppColors.cardBorder,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          l10n.bestScore,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          isRanked
+                              ? (rankedBestSeconds > 0
+                                  ? '${rankedBestSeconds.toStringAsFixed(1)}s'
+                                  : '--')
+                              : '${bestScore > controller.score ? bestScore : controller.score}',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.textDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _MiniIconButton(
+                icon: Icons.refresh_rounded,
+                color: AppColors.primaryGreen,
+                shadowColor: AppColors.primaryGreenShadow,
+                onPressed: onResetTap,
+                size: 36,
+              ),
+              const SizedBox(width: 6),
+              _MiniIconButton(
+                icon: Icons.settings_rounded,
+                color: AppColors.skyBlue,
+                shadowColor: AppColors.skyBlueShadow,
+                onPressed: onSettingsTap,
+                size: 36,
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+
+          // Row 2: Fixed-height slot so combo/bonus badges never shift the board vertically
+          SizedBox(
+            height: 34,
+            child: isTimed
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.timer_rounded,
+                        color: controller.isUrgentTime
+                            ? AppColors.coralRed
+                            : (controller.isOvertimeBonus
+                                ? AppColors.sunnyYellowShadow
+                                : AppColors.primaryGreenShadow),
+                        size: 19,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        isRanked
+                            ? _formatRankedTime(controller.remainingSeconds)
+                            : _formatClassicTime(controller.remainingSeconds),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: controller.isUrgentTime
+                              ? AppColors.coralRed
+                              : (controller.isOvertimeBonus
+                                  ? AppColors.sunnyYellowShadow
+                                  : AppColors.textDark),
+                        ),
+                      ),
+                      if (isRanked && controller.lastBonusSeconds > 0) ...[
+                        const SizedBox(width: 5),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          child: Container(
+                            key: ValueKey(controller.bonusFlashRevision),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryGreen
+                                  .withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Text(
+                              l10n.bonusSecondsText(
+                                controller.lastBonusSeconds.toStringAsFixed(1),
+                              ),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.primaryGreenShadow,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Container(
+                          height: 16,
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE9F0DC),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppColors.cardBorder,
+                              width: 1.8,
+                            ),
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FractionallySizedBox(
+                              widthFactor: controller.timeFraction,
+                              heightFactor: 1.0,
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 100),
+                                decoration: BoxDecoration(
+                                  color: timerColor,
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (controller.combo >= 2) ...[
+                        const SizedBox(width: 7),
+                        _ComboChip(
+                          combo: controller.combo,
+                          fraction: controller.comboRemainingFraction,
+                          compact: true,
+                        ),
+                      ],
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.meadowLight,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppColors.boardBorder,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Text(
+                          '${l10n.remainingMoves} ${controller.availableMoveCount}',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primaryGreenShadow,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: _RailToolButton(
+                          icon: Icons.lightbulb_rounded,
+                          label: l10n.hint,
+                          color: AppColors.sunnyYellow,
+                          shadowColor: AppColors.sunnyYellowShadow,
+                          onPressed: onHintTap,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: _RailToolButton(
+                          icon: Icons.undo_rounded,
+                          label: l10n.undo,
+                          color: AppColors.skyBlue,
+                          shadowColor: AppColors.skyBlueShadow,
+                          enabled: controller.canUndo,
+                          onPressed: controller.undo,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: _RailToolButton(
+                          icon: Icons.shuffle_rounded,
+                          label: l10n.shuffle,
+                          color: AppColors.berryPurple,
+                          shadowColor: AppColors.berryPurpleShadow,
+                          enabled: controller.canShuffle,
+                          onPressed: controller.shuffleRemaining,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Sleek top bar for iPads & tablets (gives full horizontal width to the board).
   Widget _buildTopBar(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isTimed = controller.isTimedMode;

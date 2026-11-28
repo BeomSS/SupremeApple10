@@ -16,25 +16,32 @@ class GameConstants {
   /// Ranked mode starting duration in seconds (1 minute time-rush with tight bonus time).
   static const int rankedDurationSeconds = 60;
 
-  /// Combo chain window in milliseconds (clearing again within 4s increments combo).
-  static const int comboWindowMs = 4000;
+  /// Combo chain window in milliseconds (clearing again within 4.5s increments combo).
+  static const int comboWindowMs = 4500;
 
   /// Countdown warning threshold in seconds.
   static const int urgentTimeThresholdSeconds = 15;
 
-  /// Tight, skill-based bonus seconds added per clear in Ranked Mode:
-  /// - 1st clear: +0.2s
-  /// - 2nd consecutive: +0.3s
-  /// - 3rd consecutive: +0.4s
-  /// - 4th consecutive: +0.5s
-  /// - 5th consecutive: +0.6s
-  /// - 6th consecutive: +0.7s
-  /// - 7th consecutive: +0.8s
-  /// - 8th+ consecutive: +1.0s
+  /// Skill-based bonus seconds added per clear in Ranked Mode:
+  /// - 1st clear: +0.5s
+  /// - 2nd consecutive: +0.7s
+  /// - 3rd consecutive: +0.9s
+  /// - 4th consecutive: +1.1s
+  /// - 5th consecutive: +1.3s
+  /// - 6th consecutive: +1.5s
+  /// - 7th consecutive: +1.8s
+  /// - 8th+ consecutive: +2.0s
   static double rankedBonusSeconds(int combo) {
-    if (combo >= 8) return 1.0;
-    if (combo <= 1) return 0.2;
-    return ((combo + 1) / 10.0); // 2->0.3, 3->0.4, 4->0.5, 5->0.6, 6->0.7, 7->0.8
+    if (combo <= 1) return 0.5;
+    return switch (combo) {
+      2 => 0.7,
+      3 => 0.9,
+      4 => 1.1,
+      5 => 1.3,
+      6 => 1.5,
+      7 => 1.8,
+      _ => 2.0,
+    };
   }
 
   /// Apple Game Center leaderboard ID for Classic Mode (highest apple score).

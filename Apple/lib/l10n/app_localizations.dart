@@ -649,6 +649,48 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'계속하기'**
   String get resume;
+
+  /// No description provided for @playLandscape.
+  ///
+  /// In ko, this message translates to:
+  /// **'가로로 플레이하기'**
+  String get playLandscape;
+
+  /// No description provided for @playLandscapeDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'근본 17×10 보드 · 클래식 / 랭크 / 연습'**
+  String get playLandscapeDesc;
+
+  /// No description provided for @playPortrait.
+  ///
+  /// In ko, this message translates to:
+  /// **'세로로 플레이하기'**
+  String get playPortrait;
+
+  /// No description provided for @playPortraitDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 손 10×17 보드 · 클래식 / 랭크 / 연습'**
+  String get playPortraitDesc;
+
+  /// No description provided for @landscapeModeLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'가로 모드 (17×10)'**
+  String get landscapeModeLabel;
+
+  /// No description provided for @portraitModeLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'세로 모드 (10×17)'**
+  String get portraitModeLabel;
+
+  /// No description provided for @back.
+  ///
+  /// In ko, this message translates to:
+  /// **'뒤로'**
+  String get back;
 }
 
 class _AppLocalizationsDelegate

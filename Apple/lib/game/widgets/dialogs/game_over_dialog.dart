@@ -65,12 +65,23 @@ class GameOverDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
+    final screenW = MediaQuery.sizeOf(context).width;
+    final isNarrow = screenW < 420;
+
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: isNarrow ? 14 : 24,
+        vertical: 16,
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+          padding: EdgeInsets.fromLTRB(
+            isNarrow ? 14 : 20,
+            14,
+            isNarrow ? 14 : 20,
+            18,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

@@ -309,4 +309,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resume => 'Resume';
+
+  @override
+  String get playLandscape => 'Play Landscape';
+
+  @override
+  String get playLandscapeDesc => 'Classic 17×10 · Classic / Ranked / Practice';
+
+  @override
+  String get playPortrait => 'Play Portrait';
+
+  @override
+  String get playPortraitDesc => 'Vertical 10×17 · Classic / Ranked / Practice';
+
+  @override
+  String get landscapeModeLabel => 'Landscape (17×10)';
+
+  @override
+  String get portraitModeLabel => 'Portrait (10×17)';
+
+  @override
+  String get back => 'Back';
 }
